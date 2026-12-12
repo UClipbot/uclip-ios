@@ -1,0 +1,44 @@
+--- a/crates/uclip-runtime/Cargo.toml
++++ b/crates/uclip-runtime/Cargo.toml
+@@ -23,7 +23,7 @@
+ snow = "=0.10.0"
+ spake2 = "=0.4.0"
+ curve25519-dalek = "=4.1.3"
+-socket2 = "=0.6.5"
++socket2 = { version = "=0.6.5", features = ["all"] }
+ rmp-serde = "=1.3.1"
+ serde_bytes = "=0.11.19"
+ reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
+--- a/crates/uclip-runtime/src/sync/lan.rs
++++ b/crates/uclip-runtime/src/sync/lan.rs
+@@ -106,6 +106,8 @@
+ fn discovery_socket(port: u16) -> std::io::Result<(UdpSocket, SocketAddrV4)> {
+     let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+     socket.set_reuse_address(true)?;
++    #[cfg(target_vendor = "apple")]
++    socket.set_reuse_port(true)?;
+     socket.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)).into())?;
+     socket.join_multicast_v4(&GROUP, &Ipv4Addr::UNSPECIFIED)?;
+     socket.set_multicast_ttl_v4(1)?;
+@@ -344,4 +346,8 @@
+                     while let Ok((stream, _)) = listener.accept() {
++                        // Accepted Darwin sockets inherit O_NONBLOCK from the polling listener.
++                        if stream.set_nonblocking(false).is_err() {
++                            continue;
++                        }
+                         if serving.load(Ordering::Acquire) >= MAX_CONNECTIONS {
+                             break;
+                         }
+--- a/crates/uclip-runtime/src/sync/pairing.rs
++++ b/crates/uclip-runtime/src/sync/pairing.rs
+@@ -158,6 +158,10 @@
+                         announce = Instant::now() + ANNOUNCE;
+                     }
+                     if let Ok((stream, _)) = listener.accept() {
++                        // Accepted Darwin sockets inherit O_NONBLOCK from the polling listener.
++                        if stream.set_nonblocking(false).is_err() {
++                            continue;
++                        }
+                         attempts += 1;
+                         let stop = stop.clone();
+                         let profile = profile.clone();

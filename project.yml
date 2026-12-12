@@ -1,0 +1,126 @@
+name: UClip
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ARCHS: arm64
+    APP_ID: app.uclip.mobile
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: "0.1.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  UClip:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies:
+      - target: UClipKeyboard
+        embed: true
+      - target: UClipShare
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID)
+        SWIFT_OBJC_BRIDGING_HEADER: App/Bridge.h
+        OTHER_LDFLAGS: ['$(inherited)', '-luclip_mobile', '-lz', '-liconv', '-framework', Security, '-framework', SystemConfiguration]
+        LIBRARY_SEARCH_PATHS: ['$(inherited)', '$(BUILT_PRODUCTS_DIR)']
+    info:
+      path: Config/App.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: UClip
+        SharedGroup: group.$(APP_ID)
+        KeyboardGroup: group.$(APP_ID).keyboard
+        NSLocalNetworkUsageDescription: 在你主动启用桌面同步时发现和连接 UClip 设备。
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
+    entitlements:
+      path: Config/App.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_ID), group.$(APP_ID).keyboard]
+        com.apple.developer.icloud-container-identifiers: [iCloud.$(APP_ID)]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.networking.multicast: true
+    preBuildScripts:
+      - name: Build mobile core
+        script: '"$SRCROOT/scripts/build-mobile.command"'
+        basedOnDependencyAnalysis: false
+  UClipShare:
+    type: app-extension
+    platform: iOS
+    sources: [Share, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).share
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Config/Share.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: UClip
+        SharedGroup: group.$(APP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+    entitlements:
+      path: Config/Share.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_ID)]
+  UClipKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).keyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Config/Keyboard.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: UClip
+        KeyboardGroup: group.$(APP_ID).keyboard
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrimaryLanguage: zh-Hans
+            RequestsOpenAccess: false
+    entitlements:
+      path: Config/Keyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_ID).keyboard]
+  UClipUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: UClip
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: UClip
+schemes:
+  UClip:
+    build:
+      targets:
+        UClip: all
+    test:
+      targets: [UClipUITests]
+    run:
+      config: Debug

@@ -1,0 +1,15 @@
+[package]
+name = "uclip-mobile"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+uclip-core = { path = "../.build/mobile-9b1409edcd129c4b67f0e3918a6aa944aed4b9cf/crates/uclip-core" }
+tokio = { version = "1", features = ["rt"] }
+serde_json = "1"
+base64 = "0.22"
+uclip-runtime = { path = "../.build/mobile-9b1409edcd129c4b67f0e3918a6aa944aed4b9cf/crates/uclip-runtime" }
+rmp-serde = "1"
